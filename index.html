@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Онлайн Покер Клуб</title>
-    <script src="https://unpkg.com"></script>
+    <script src="https://gstatic.com"></script>
+    <script src="https://gstatic.com"></script>
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
         body {
@@ -17,7 +18,7 @@
             align-items: center;
         }
         h1 { color: #f5c542; text-shadow: 0 2px 6px rgba(0,0,0,0.6); margin: 15px 0; text-align: center; }
-        .container { width: 95%; max-width: 1100px; }
+        .container { width: 95%; max-width: 1120px; }
 
         .lobby-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; margin-top: 15px; }
         .card-box {
@@ -42,8 +43,8 @@
         button:hover { filter: brightness(1.1); }
         button.secondary { background: #265940; color: #fff; border: 1px solid #4e9c76; }
         button.danger { background: #a82828; color: #fff; }
+        button.mic-on { background: #2f855a; color: #fff; border: 1px solid #68d391; box-shadow: 0 0 10px #48bb78; }
 
-        /* ВЫБОР АВАТАРКИ В ЛОББИ */
         .avatar-picker {
             display: flex; align-items: center; gap: 15px;
             background: #0c2418; padding: 10px 14px; border-radius: 8px;
@@ -76,11 +77,11 @@
         }
         .poker-table {
             position: relative;
-            width: 100%; height: 420px;
+            width: 100%; height: 400px;
             background: radial-gradient(ellipse at center, #1e7a46 0%, #114d2b 75%, #0b361e 100%);
             border: 14px solid #4a2c11;
             box-shadow: inset 0 0 40px rgba(0,0,0,0.7), 0 0 0 4px #c99e32, 0 15px 35px rgba(0,0,0,0.7);
-            border-radius: 210px;
+            border-radius: 200px;
             display: flex; flex-direction: column; justify-content: center; align-items: center;
             margin: 15px 0;
         }
@@ -129,7 +130,7 @@
             background: rgba(0,0,0,0.5); padding: 10px 15px; border-radius: 8px;
             font-size: 13px; color: #b8d8c8; margin-top: 10px; min-height: 70px;
         }
-        @media (max-width: 768px) { .lobby-grid { grid-template-columns: 1fr; } .poker-table { border-radius: 35px; height: 290px; } }
+        @media (max-width: 768px) { .lobby-grid { grid-template-columns: 1fr; } .poker-table { border-radius: 35px; height: 280px; } }
     </style>
 </head>
 <body>
@@ -147,7 +148,7 @@
                 <img id="avatarPreview" class="avatar-preview" alt="Аватар">
                 <div style="flex:1;">
                     <input type="file" id="avatarInput" accept="image/*" onchange="handleAvatarUpload(event)">
-                    <div style="font-size:12px; color:#88a898; margin-top:3px;">Выберите фото с устройства (автоматически сожмётся)</div>
+                    <div style="font-size:12px; color:#88a898; margin-top:3px;">Выберите фото с устройства</div>
                 </div>
             </div>
 
@@ -167,8 +168,8 @@
 
             <label>С кем играть:</label>
             <select id="gameMode" onchange="toggleBotCount()">
-                <option value="online">Онлайн с друзьями (P2P по коду/ссылке)</option>
-                <option value="bots">Против ботов (мгновенный старт)</option>
+                <option value="online">Онлайн с друзьями (Firebase + Голосовой чат)</option>
+                <option value="bots">Против ботов (тренировка)</option>
             </select>
 
             <div id="botCountWrapper" style="display:none;">
@@ -178,7 +179,7 @@
 
             <label>Доступ к столу:</label>
             <select id="isPrivate">
-                <option value="false">Открытый сервер (виден в списке лобби)</option>
+                <option value="false">Открытый сервер (виден всем в списке онлайн)</option>
                 <option value="true">Закрытый сервер (вход только по коду)</option>
             </select>
 
@@ -186,19 +187,16 @@
         </div>
 
         <div class="card-box">
-            <h3>Подключиться по коду комнаты</h3>
-            <p style="font-size:13px; color:#b8d8c8; margin-top:4px;">Перед входом не забудьте выбрать имя и фотку слева!</p>
+            <h3>Подключиться по коду закрытой комнаты</h3>
+            <p style="font-size:13px; color:#b8d8c8; margin-top:4px;">Перед входом выберите имя и фото слева</p>
             <div style="display:flex; gap:10px;">
                 <input type="text" id="privateCode" placeholder="Код (например: PK7A2)" style="text-transform:uppercase;">
                 <button type="button" onclick="joinByCode()" style="margin-top:5px;">Войти</button>
             </div>
 
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:25px;">
-                <h3 style="margin:0;">Открытые серверы</h3>
-                <button type="button" class="secondary" onclick="refreshPublicRooms()" style="margin:0; padding:6px 12px; font-size:13px;">Обновить</button>
-            </div>
+            <h3 style="margin-top:25px;">Открытые серверы (Онлайн)</h3>
             <div id="public-rooms-list">
-                <p style="color:#88a898;">Загрузка списка открытых столов...</p>
+                <p style="color:#88a898;">Подключение к базе открытых столов...</p>
             </div>
         </div>
     </div>
@@ -210,10 +208,11 @@
                 <strong id="table-title" style="color:#f5c542; font-size:18px;">Стол</strong>
                 <span id="table-info" class="badge" style="margin-left:8px;"></span>
             </div>
-            <div>
-                Код: <strong id="room-code-display" style="color:#f5c542; font-size:18px; letter-spacing:2px;"></strong>
-                <button type="button" class="secondary" onclick="copyInviteLink()" style="margin:0 0 0 8px; padding:6px 12px;">Скопировать ссылку</button>
-                <button type="button" class="danger" onclick="leaveTable()" style="margin:0 0 0 8px; padding:6px 12px;">Выйти</button>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <span>Код: <strong id="room-code-display" style="color:#f5c542; font-size:18px; letter-spacing:2px;"></strong></span>
+                <button type="button" id="mic-btn" class="secondary" onclick="toggleVoiceChat()" style="margin:0; padding:6px 12px;">🎙 Включить микрофон</button>
+                <button type="button" class="secondary" onclick="copyInviteLink()" style="margin:0; padding:6px 12px;">Ссылка</button>
+                <button type="button" class="danger" onclick="leaveTable()" style="margin:0; padding:6px 12px;">Выйти</button>
             </div>
         </div>
 
@@ -226,18 +225,31 @@
         </div>
 
         <div class="controls-bar" id="controls-bar">
-            <button type="button" class="danger" onclick="playerAct('fold')">Пас (Fold)</button>
-            <button type="button" class="secondary" id="call-btn" onclick="playerAct('call')">Чек / Уравнять</button>
+            <button type="button" class="danger" onclick="sendPlayerAction('fold')">Пас (Fold)</button>
+            <button type="button" class="secondary" id="call-btn" onclick="sendPlayerAction('call')">Чек / Уравнять</button>
             <input type="number" id="raise-amount" value="40" min="20" step="20" style="width:90px; margin:0;">
-            <button type="button" onclick="playerRaise()">Повысить (Raise)</button>
-            <button type="button" id="discard-btn" onclick="playerDiscard()" style="display:none; background:#38a169; color:#fff;">Обменять выбранные</button>
+            <button type="button" onclick="sendRaiseAction()">Повысить (Raise)</button>
+            <button type="button" id="discard-btn" onclick="sendDiscardAction()" style="display:none; background:#38a169; color:#fff;">Обменять выбранные</button>
         </div>
 
         <div class="log-box" id="log-box"></div>
     </div>
 </div>
 
+<div id="remote-audios" style="display:none;"></div>
+
 <script>
+// ================= 1. НАСТРОЙКА ТВОЕГО FIREBASE (sixseven-783d2) =================
+const firebaseConfig = {
+    projectId: "sixseven-783d2",
+    databaseURL: "https://firebasedatabase.app"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ROOT_REF = db.ref('poker_club');
+
+// ================= 2. КОНСТАНТЫ И СОСТОЯНИЕ =================
 const GAME_NAMES = {
     holdem: 'Техасский Холдем',
     omaha: 'Омаха',
@@ -248,37 +260,19 @@ const SUITS = ['♠', '♥', '♦', '♣'];
 const VALUES_FULL = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const VALUES_SHORT = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 
-// Стандартные SVG-аватарки (игрок и бот)
 const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 80 80'><rect width='80' height='80' fill='%231e563a'/><circle cx='40' cy='30' r='14' fill='%23f5c542'/><path d='M16 72c0-14 11-22 24-22s24 8 24 22' fill='%23f5c542'/></svg>";
 const BOT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 80 80'><rect width='80' height='80' fill='%23233b4d'/><rect x='20' y='24' width='40' height='32' rx='8' fill='%239ae6b4'/><circle cx='32' cy='38' r='4' fill='%23111'/><circle cx='48' cy='38' r='4' fill='%23111'/><rect x='30' y='47' width='20' height='3' fill='%23111'/><line x1='40' y1='12' x2='40' y2='24' stroke='%23f5c542' stroke-width='4'/><circle cx='40' cy='11' r='4' fill='%23f5c542'/></svg>";
 
+const myId = 'u_' + Math.random().toString(36).substring(2, 10);
 let myAvatar = DEFAULT_AVATAR;
-let peer = null;
-let myPeerId = null;
+let currentRoomId = null;
+let roomRef = null;
 let isHost = false;
-let hostConn = null;
-let clientConns = [];
+let localState = null;
 let selectedDiscardIndices = new Set();
 
-let gameState = {
-    id: '',
-    name: '',
-    gameType: 'holdem',
-    mode: 'online',
-    isPrivate: false,
-    phase: 'waiting',
-    pot: 0,
-    currentBet: 0,
-    communityCards: [],
-    deck: [],
-    dealerIndex: 0,
-    turnIndex: 0,
-    players: [],
-    log: []
-};
-
+// ================= 3. ИНИЦИАЛИЗАЦИЯ И АВАТАР =================
 window.addEventListener('DOMContentLoaded', () => {
-    // Загружаем сохранённую ранее аватарку и имя из браузера
     const savedAvatar = localStorage.getItem('poker_my_avatar');
     if (savedAvatar) myAvatar = savedAvatar;
     document.getElementById('avatarPreview').src = myAvatar;
@@ -291,14 +285,13 @@ window.addEventListener('DOMContentLoaded', () => {
     if (roomParam) {
         document.getElementById('privateCode').value = roomParam.toUpperCase();
     }
-    refreshPublicRooms();
+
+    listenPublicLobby();
 });
 
-// Сжатие выбранной фотографии до 80x80 px для быстрой отправки по P2P
 function handleAvatarUpload(event) {
-    const file = event.target.files[0];
+    const file = event.target.files;
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = function(e) {
         const img = new Image();
@@ -308,18 +301,11 @@ function handleAvatarUpload(event) {
             canvas.width = size;
             canvas.height = size;
             const ctx = canvas.getContext('2d');
-
-            // Обрезка по центру под квадрат
             const minSide = Math.min(img.width, img.height);
-            const sx = (img.width - minSide) / 2;
-            const sy = (img.height - minSide) / 2;
-
-            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-            myAvatar = canvas.toDataURL('image/jpeg', 0.75);
+            ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
+            myAvatar = canvas.toDataURL('image/jpeg', 0.72);
             document.getElementById('avatarPreview').src = myAvatar;
-            try {
-                localStorage.setItem('poker_my_avatar', myAvatar);
-            } catch (err) {}
+            try { localStorage.setItem('poker_my_avatar', myAvatar); } catch (err) {}
         };
         img.src = e.target.result;
     };
@@ -331,55 +317,84 @@ function toggleBotCount() {
     document.getElementById('botCountWrapper').style.display = mode === 'bots' ? 'block' : 'none';
 }
 
+// ================= 4. СПИСОК ОТКРЫТЫХ КОМНАТ В FIREBASE =================
+function listenPublicLobby() {
+    ROOT_REF.child('rooms').on('value', (snap) => {
+        const listEl = document.getElementById('public-rooms-list');
+        const data = snap.val();
+        if (!data) {
+            listEl.innerHTML = '<p style="color:#88a898;">Пока нет открытых столов. Создайте первый!</p>';
+            return;
+        }
+        const openRooms =;
+        Object.keys(data).forEach(key => {
+            const r = data[key];
+            const playersCount = r.players ? Object.keys(r.players).length : 0;
+            if (!r.isPrivate && playersCount > 0 && playersCount < 6) {
+                openRooms.push({ id: key, ...r, playersCount });
+            }
+        });
+
+        if (openRooms.length === 0) {
+            listEl.innerHTML = '<p style="color:#88a898;">Нет свободных открытых столов. Создайте свой!</p>';
+            return;
+        }
+
+        listEl.innerHTML = openRooms.map(r => `
+            <div class="room-item">
+                <div>
+                    <strong>${r.name}</strong><br>
+                    <span class="badge">${GAME_NAMES[r.gameType]}</span>
+                    <span class="badge">${r.mode === 'bots' ? 'С ботами' : 'Онлайн'}</span>
+                    <span style="font-size:13px; color:#ccc;">Игроков: ${r.playersCount}/6</span>
+                </div>
+                <button type="button" onclick="joinRoom('${r.id}')" style="margin:0;">Сесть</button>
+            </div>
+        `).join('');
+    }, (err) => {
+        document.getElementById('public-rooms-list').innerHTML = '<p style="color:#f6ad55;">Ошибка доступа к Firebase: ' + err.message + '</p>';
+    });
+}
+
+// ================= 5. ПОКЕРНАЯ МАТЕМАТИКА =================
 function createDeck(gameType) {
     const values = gameType === 'shortdeck' ? VALUES_SHORT : VALUES_FULL;
-    const deck = [];
+    const deck =;
     for (let s = 0; s < SUITS.length; s++) {
         for (let i = 0; i < values.length; i++) {
-            deck.push({
-                suit: SUITS[s],
-                value: values[i],
-                rank: i + (gameType === 'shortdeck' ? 6 : 2)
-            });
+            deck.push({ suit: SUITS[s], value: values[i], rank: i + (gameType === 'shortdeck' ? 6 : 2) });
         }
     }
     for (let i = deck.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        const temp = deck[i];
-        deck[i] = deck[j];
-        deck[j] = temp;
+        const tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
     }
     return deck;
 }
 
 function getCombinations(arr, k) {
-    if (k === 0) return [[]];
-    if (arr.length === 0) return [];
-    const first = arr[0];
+    if (k === 0) return;
+    if (arr.length === 0) return;
+    const first = arr;
     const rest = arr.slice(1);
-    const withFirst = getCombinations(rest, k - 1).map(c => [first].concat(c));
-    const withoutFirst = getCombinations(rest, k);
-    return withFirst.concat(withoutFirst);
+    return getCombinations(rest, k - 1).map(c => [first].concat(c)).concat(getCombinations(rest, k));
 }
 
 function evaluate5(cards, isShortDeck) {
     const sorted = cards.slice().sort((a, b) => b.rank - a.rank);
     const ranks = sorted.map(c => c.rank);
     const suits = sorted.map(c => c.suit);
-    const isFlush = suits.every(s => s === suits[0]);
+    const isFlush = suits.every(s => s === suits);
 
     let isStraight = false;
-    let straightHigh = ranks[0];
+    let straightHigh = ranks;
     const uniqueRanks = Array.from(new Set(ranks));
     if (uniqueRanks.length === 5) {
-        if (ranks[0] - ranks[4] === 4) {
-            isStraight = true;
-        } else if (!isShortDeck && ranks[0] === 14 && ranks[1] === 5 && ranks[4] === 2) {
-            isStraight = true;
-            straightHigh = 5;
-        } else if (isShortDeck && ranks[0] === 14 && ranks[1] === 9 && ranks[4] === 6) {
-            isStraight = true;
-            straightHigh = 9;
+        if (ranks - ranks === 4) isStraight = true;
+        else if (!isShortDeck && ranks === 14 && ranks === 5 && ranks === 2) {
+            isStraight = true; straightHigh = 5;
+        } else if (isShortDeck && ranks === 14 && ranks === 9 && ranks === 6) {
+            isStraight = true; straightHigh = 9;
         }
     }
 
@@ -392,51 +407,26 @@ function evaluate5(cards, isShortDeck) {
     const flushRank = isShortDeck ? 6 : 5;
     const fullHouseRank = isShortDeck ? 5 : 6;
 
-    if (isFlush && isStraight) {
-        return { score: 8 * 1e10 + straightHigh, name: straightHigh === 14 ? 'Роял-флеш' : 'Стрит-флеш' };
-    }
-    if (groups[0].count === 4) {
-        return { score: 7 * 1e10 + groups[0].rank * 100 + groups[1].rank, name: 'Каре' };
-    }
-    if (groups[0].count === 3 && groups[1].count === 2) {
-        return { score: fullHouseRank * 1e10 + groups[0].rank * 100 + groups[1].rank, name: 'Фулл-хаус' };
-    }
-    if (isFlush) {
-        return {
-            score: flushRank * 1e10 + ranks[0]*1e6 + ranks[1]*1e4 + ranks[2]*100 + ranks[3]*10 + ranks[4],
-            name: 'Флеш'
-        };
-    }
-    if (isStraight) {
-        return { score: 4 * 1e10 + straightHigh, name: 'Стрит' };
-    }
-    if (groups[0].count === 3) {
-        return { score: 3 * 1e10 + groups[0].rank * 1e4 + groups[1].rank * 100 + groups[2].rank, name: 'Сет / Тройка' };
-    }
-    if (groups[0].count === 2 && groups[1].count === 2) {
-        return { score: 2 * 1e10 + groups[0].rank * 1e4 + groups[1].rank * 100 + groups[2].rank, name: 'Две пары' };
-    }
-    if (groups[0].count === 2) {
-        return {
-            score: 1 * 1e10 + groups[0].rank * 1e6 + groups[1].rank * 1e4 + groups[2].rank * 100 + groups[3].rank,
-            name: 'Пара'
-        };
-    }
-    return {
-        score: ranks[0]*1e6 + ranks[1]*1e4 + ranks[2]*100 + ranks[3]*10 + ranks[4],
-        name: 'Старшая карта'
-    };
+    if (isFlush && isStraight) return { score: 8 * 1e10 + straightHigh, name: straightHigh === 14 ? 'Роял-флеш' : 'Стрит-флеш' };
+    if (groups.count === 4) return { score: 7 * 1e10 + groups.rank * 100 + groups.rank, name: 'Каре' };
+    if (groups.count === 3 && groups.count === 2) return { score: fullHouseRank * 1e10 + groups.rank * 100 + groups.rank, name: 'Фулл-хаус' };
+    if (isFlush) return { score: flushRank * 1e10 + ranks*1e6 + ranks*1e4 + ranks*100 + ranks*10 + ranks, name: 'Флеш' };
+    if (isStraight) return { score: 4 * 1e10 + straightHigh, name: 'Стрит' };
+    if (groups.count === 3) return { score: 3 * 1e10 + groups.rank * 1e4 + groups.rank * 100 + groups.rank, name: 'Сет / Тройка' };
+    if (groups.count === 2 && groups.count === 2) return { score: 2 * 1e10 + groups.rank * 1e4 + groups.rank * 100 + groups.rank, name: 'Две пары' };
+    if (groups.count === 2) return { score: 1 * 1e10 + groups.rank * 1e6 + groups.rank * 1e4 + groups.rank * 100 + groups.rank, name: 'Пара' };
+    return { score: ranks*1e6 + ranks*1e4 + ranks*100 + ranks*10 + ranks, name: 'Старшая карта' };
 }
 
 function getBestHand(holeCards, communityCards, gameType) {
     if (gameType === 'draw5') return evaluate5(holeCards, false);
     if (gameType === 'omaha') {
         let best = { score: -1, name: '' };
-        const holeCombos = getCombinations(holeCards, 2);
-        const boardCombos = getCombinations(communityCards, 3);
-        for (let i = 0; i < holeCombos.length; i++) {
-            for (let j = 0; j < boardCombos.length; j++) {
-                const res = evaluate5(holeCombos[i].concat(boardCombos[j]), false);
+        const hCombos = getCombinations(holeCards, 2);
+        const bCombos = getCombinations(communityCards, 3);
+        for (let i = 0; i < hCombos.length; i++) {
+            for (let j = 0; j < bCombos.length; j++) {
+                const res = evaluate5(hCombos[i].concat(bCombos[j]), false);
                 if (res.score > best.score) best = res;
             }
         }
@@ -452,53 +442,12 @@ function getBestHand(holeCards, communityCards, gameType) {
     return best;
 }
 
-function refreshPublicRooms() {
-    const listEl = document.getElementById('public-rooms-list');
-    try {
-        const saved = JSON.parse(localStorage.getItem('poker_open_rooms') || '[]');
-        const activeRooms = saved.filter(r => Date.now() - r.updatedAt < 180000);
-        if (activeRooms.length === 0) {
-            listEl.innerHTML = '<p style="color:#88a898;">Пока нет активных открытых столов. Создайте свой или войдите по коду друга!</p>';
-            return;
-        }
-        listEl.innerHTML = activeRooms.map(r => `
-            <div class="room-item">
-                <div>
-                    <strong>${r.name}</strong><br>
-                    <span class="badge">${GAME_NAMES[r.gameType]}</span>
-                    <span class="badge">${r.mode === 'bots' ? 'С ботами' : 'Онлайн'}</span>
-                    <span style="font-size:13px; color:#ccc;">Игроков: ${r.playersCount}/6</span>
-                </div>
-                <button type="button" onclick="connectToRoom('${r.id}')" style="margin:0;">Сесть</button>
-            </div>
-        `).join('');
-    } catch (e) {
-        listEl.innerHTML = '<p style="color:#88a898;">Введите код комнаты друга для подключения.</p>';
-    }
-}
-
-function registerPublicRoom() {
-    if (gameState.isPrivate) return;
-    try {
-        const saved = JSON.parse(localStorage.getItem('poker_open_rooms') || '[]');
-        const filtered = saved.filter(r => r.id !== gameState.id && Date.now() - r.updatedAt < 180000);
-        filtered.push({
-            id: gameState.id,
-            name: gameState.name,
-            gameType: gameState.gameType,
-            mode: gameState.mode,
-            playersCount: gameState.players.length,
-            updatedAt: Date.now()
-        });
-        localStorage.setItem('poker_open_rooms', JSON.stringify(filtered));
-    } catch (e) {}
-}
-
+// ================= 6. СОЗДАНИЕ И ВХОД В КОМНАТУ (FIREBASE) =================
 function generateCode() {
     return 'PK' + Math.random().toString(36).substring(2, 6).toUpperCase();
 }
 
-function createRoom() {
+async function createRoom() {
     const playerName = document.getElementById('playerName').value.trim() || 'Игрок';
     localStorage.setItem('poker_my_name', playerName);
 
@@ -508,11 +457,28 @@ function createRoom() {
     const isPrivate = document.getElementById('isPrivate').value === 'true';
     const botCount = Number(document.getElementById('botCount').value) || 3;
 
-    const roomCode = generateCode();
+    const code = generateCode();
     isHost = true;
 
-    gameState = {
-        id: roomCode,
+    const playersObj = {};
+    playersObj[myId] = {
+        id: myId, name: playerName, avatar: myAvatar, chips: 1000, bet: 0,
+        cards:, folded: false, acted: false, isBot: false, handName: '', order: 0
+    };
+
+    if (mode === 'bots') {
+        for (let i = 1; i <= botCount; i++) {
+            const bId = 'bot_' + i;
+            playersObj[bId] = {
+                id: bId, name: 'Бот #' + i, avatar: BOT_AVATAR, chips: 1000, bet: 0,
+                cards:, folded: false, acted: false, isBot: true, handName: '', order: i
+            };
+        }
+    }
+
+    const initialData = {
+        id: code,
+        hostId: myId,
         name: roomName,
         gameType: gameType,
         mode: mode,
@@ -520,411 +486,369 @@ function createRoom() {
         phase: 'waiting',
         pot: 0,
         currentBet: 0,
-        communityCards: [],
-        deck: [],
+        communityCards:,
+        deck:,
         dealerIndex: 0,
-        turnIndex: 0,
-        players: [],
-        log: ['Комната ' + roomCode + ' создана (' + GAME_NAMES[gameType] + ').']
+        turnPlayerId: myId,
+        players: playersObj,
+        log: ['Комната ' + code + ' создана (' + GAME_NAMES[gameType] + ').']
     };
 
-    if (mode === 'bots') {
-        myPeerId = 'host_' + roomCode;
-        gameState.players.push({
-            id: myPeerId, name: playerName, avatar: myAvatar, chips: 1000, bet: 0,
-            cards: [], folded: false, acted: false, isBot: false, handName: ''
-        });
-        for (let i = 1; i <= botCount; i++) {
-            gameState.players.push({
-                id: 'bot_' + i, name: 'Бот #' + i, avatar: BOT_AVATAR, chips: 1000, bet: 0,
-                cards: [], folded: false, acted: false, isBot: true, handName: ''
-            });
-        }
-        registerPublicRoom();
-        startHand();
-        return;
-    }
-
-    if (typeof Peer === 'undefined') {
-        alert('Библиотека PeerJS не загрузилась. Проверьте интернет или выберите режим «Против ботов».');
-        return;
-    }
-
-    peer = new Peer(roomCode);
-    peer.on('open', (id) => {
-        myPeerId = id;
-        gameState.players.push({
-            id: myPeerId, name: playerName, avatar: myAvatar, chips: 1000, bet: 0,
-            cards: [], folded: false, acted: false, isBot: false, handName: ''
-        });
-        registerPublicRoom();
-        broadcastState();
-    });
-
-    peer.on('connection', (conn) => {
-        clientConns.push(conn);
-        conn.on('data', (data) => {
-            if (data.type === 'join') {
-                if (gameState.players.length >= 6) return;
-                gameState.players.push({
-                    id: conn.peer,
-                    name: data.name || 'Гость',
-                    avatar: data.avatar || DEFAULT_AVATAR,
-                    chips: 1000,
-                    bet: 0,
-                    cards: [],
-                    folded: true,
-                    acted: true,
-                    isBot: false,
-                    handName: ''
-                });
-                addLog((data.name || 'Гость') + ' подключился к столу!');
-                registerPublicRoom();
-                if (gameState.phase === 'waiting' && gameState.players.length >= 2) {
-                    startHand();
-                } else {
-                    broadcastState();
-                }
-            } else if (data.type === 'action') {
-                handleAction(conn.peer, data.action, data.payload);
-            }
-        });
-
-        conn.on('close', () => {
-            gameState.players = gameState.players.filter(p => p.id !== conn.peer);
-            clientConns = clientConns.filter(c => c.peer !== conn.peer);
-            addLog('Игрок покинул стол.');
-            broadcastState();
-        });
-    });
-
-    peer.on('error', (err) => {
-        alert('Ошибка подключения: ' + err.type);
-    });
+    await ROOT_REF.child('rooms/' + code).set(initialData);
+    enterRoom(code);
 }
 
 function joinByCode() {
     const code = document.getElementById('privateCode').value.trim().toUpperCase();
-    if (!code) {
-        alert('Введите код комнаты!');
-        return;
-    }
-    connectToRoom(code);
+    if (!code) return alert('Введите код комнаты!');
+    joinRoom(code);
 }
 
-function connectToRoom(roomCode) {
-    if (typeof Peer === 'undefined') {
-        alert('Библиотека PeerJS не загрузилась. Проверьте подключение к интернету.');
-        return;
-    }
+async function joinRoom(code) {
     const playerName = document.getElementById('playerName').value.trim() || 'Гость';
     localStorage.setItem('poker_my_name', playerName);
 
-    isHost = false;
-    peer = new Peer();
+    const snap = await ROOT_REF.child('rooms/' + code).once('value');
+    const room = snap.val();
+    if (!room) return alert('Комната не найдена!');
 
-    peer.on('open', (id) => {
-        myPeerId = id;
-        hostConn = peer.connect(roomCode);
+    const existingPlayers = room.players || {};
+    if (Object.keys(existingPlayers).length >= 6 && !existingPlayers[myId]) {
+        return alert('Стол уже заполнен (максимум 6 игроков)!');
+    }
 
-        hostConn.on('open', () => {
-            hostConn.send({ type: 'join', name: playerName, avatar: myAvatar });
-        });
+    isHost = (room.hostId === myId);
+    await ROOT_REF.child('rooms/' + code + '/players/' + myId).set({
+        id: myId,
+        name: playerName,
+        avatar: myAvatar,
+        chips: 1000,
+        bet: 0,
+        cards:,
+        folded: true,
+        acted: true,
+        isBot: false,
+        handName: '',
+        order: Object.keys(existingPlayers).length
+    });
 
-        hostConn.on('data', (data) => {
-            if (data.type === 'state') {
-                renderGame(data.state);
+    enterRoom(code);
+}
+
+function enterRoom(code) {
+    currentRoomId = code;
+    roomRef = ROOT_REF.child('rooms/' + code);
+
+    roomRef.child('players/' + myId).onDisconnect().remove();
+    if (isHost) {
+        roomRef.onDisconnect().remove();
+    }
+
+    roomRef.on('value', (snap) => {
+        const state = snap.val();
+        if (!state) {
+            alert('Стол был закрыт создателем.');
+            location.reload();
+            return;
+        }
+        localState = state;
+        renderGame(state);
+
+        const pList = getPlayersArray(state);
+        if (isHost && state.phase === 'waiting' && pList.filter(p => p.chips > 0).length >= 2) {
+            startHand(state);
+        }
+    });
+
+    if (isHost) {
+        roomRef.child('actions').on('child_added', (snap) => {
+            const act = snap.val();
+            snap.ref.remove();
+            if (act && localState) {
+                processAction(localState, act.playerId, act.action, act.payload);
             }
         });
+    }
 
-        hostConn.on('error', () => {
-            alert('Не удалось подключиться к комнате! Проверьте код.');
-        });
-    });
+    initVoiceSignaling();
 }
 
 function leaveTable() {
+    if (roomRef) {
+        roomRef.child('players/' + myId).remove();
+        if (isHost) roomRef.remove();
+    }
     location.reload();
 }
 
 function copyInviteLink() {
-    const url = window.location.origin + window.location.pathname + '?room=' + gameState.id;
+    const url = window.location.origin + window.location.pathname + '?room=' + currentRoomId;
     navigator.clipboard.writeText(url);
     alert('Ссылка-приглашение скопирована!\n' + url);
 }
 
-function addLog(text) {
-    gameState.log.push(text);
-    if (gameState.log.length > 6) gameState.log.shift();
+function getPlayersArray(state) {
+    if (!state || !state.players) return;
+    return Object.values(state.players).sort((a, b) => (a.order || 0) - (b.order || 0));
 }
 
-function broadcastState() {
-    renderGame(sanitizeForPlayer(myPeerId));
-    clientConns.forEach(conn => {
-        if (conn.open) {
-            conn.send({ type: 'state', state: sanitizeForPlayer(conn.peer) });
-        }
+// ================= 7. ИГРОВАЯ ЛОГИКА ХОСТА =================
+function saveState(state) {
+    roomRef.update({
+        phase: state.phase,
+        pot: state.pot,
+        currentBet: state.currentBet,
+        communityCards: state.communityCards ||,
+        deck: state.deck ||,
+        dealerIndex: state.dealerIndex,
+        turnPlayerId: state.turnPlayerId,
+        players: state.players,
+        log: (state.log ||).slice(-6)
     });
 }
 
-function sanitizeForPlayer(viewerId) {
-    const currentTurnPlayer = gameState.players[gameState.turnIndex];
-    return {
-        id: gameState.id,
-        name: gameState.name,
-        gameType: gameState.gameType,
-        mode: gameState.mode,
-        isPrivate: gameState.isPrivate,
-        phase: gameState.phase,
-        pot: gameState.pot,
-        currentBet: gameState.currentBet,
-        communityCards: gameState.communityCards,
-        turnPlayerId: currentTurnPlayer ? currentTurnPlayer.id : null,
-        log: gameState.log,
-        players: gameState.players.map(p => ({
-            id: p.id,
-            name: p.name,
-            avatar: p.avatar || DEFAULT_AVATAR,
-            chips: p.chips,
-            bet: p.bet,
-            folded: p.folded,
-            isBot: p.isBot,
-            handName: p.handName,
-            cards: (p.id === viewerId || gameState.phase === 'showdown')
-                ? p.cards
-                : p.cards.map(() => ({ hidden: true }))
-        }))
-    };
-}
-
-function startHand() {
-    const active = gameState.players.filter(p => p.chips > 0);
+function startHand(state) {
+    const players = getPlayersArray(state);
+    const active = players.filter(p => p.chips > 0);
     if (active.length < 2) {
-        gameState.phase = 'waiting';
-        addLog('Ожидание игроков с фишками...');
-        broadcastState();
+        state.phase = 'waiting';
+        state.log.push('Ожидание игроков с фишками...');
+        saveState(state);
         return;
     }
 
-    gameState.deck = createDeck(gameState.gameType);
-    gameState.communityCards = [];
-    gameState.pot = 0;
-    gameState.currentBet = 20;
-    gameState.dealerIndex = (gameState.dealerIndex + 1) % gameState.players.length;
+    state.deck = createDeck(state.gameType);
+    state.communityCards =;
+    state.pot = 0;
+    state.currentBet = 20;
+    state.dealerIndex = ((state.dealerIndex || 0) + 1) % players.length;
 
-    gameState.players.forEach(p => {
-        p.cards = [];
+    players.forEach(p => {
+        p.cards =;
         p.bet = 0;
         p.folded = p.chips <= 0;
         p.acted = false;
         p.handName = '';
     });
 
-    const cardsCount = gameState.gameType === 'omaha' ? 4 : (gameState.gameType === 'draw5' ? 5 : 2);
+    const cardsCount = state.gameType === 'omaha' ? 4 : (state.gameType === 'draw5' ? 5 : 2);
     for (let i = 0; i < cardsCount; i++) {
-        gameState.players.forEach(p => {
-            if (!p.folded) p.cards.push(gameState.deck.pop());
+        players.forEach(p => {
+            if (!p.folded) p.cards.push(state.deck.pop());
         });
     }
 
-    const sbIdx = (gameState.dealerIndex + 1) % gameState.players.length;
-    const bbIdx = (gameState.dealerIndex + 2) % gameState.players.length;
-    placeBet(gameState.players[sbIdx], 10);
-    placeBet(gameState.players[bbIdx], 20);
+    const sbIdx = (state.dealerIndex + 1) % players.length;
+    const bbIdx = (state.dealerIndex + 2) % players.length;
+    placeBet(state, players[sbIdx], 10);
+    placeBet(state, players[bbIdx], 20);
 
-    gameState.phase = 'preflop';
-    gameState.turnIndex = (bbIdx + 1) % gameState.players.length;
-    skipFolded();
+    state.phase = 'preflop';
+    let turnIdx = (bbIdx + 1) % players.length;
+    turnIdx = getNextActiveIndex(players, turnIdx);
+    state.turnPlayerId = players[turnIdx].id;
 
-    addLog('--- Новая раздача (' + GAME_NAMES[gameState.gameType] + ') ---');
-    broadcastState();
-    checkBotTurn();
+    state.log = (state.log ||).concat(['--- Новая раздача (' + GAME_NAMES[state.gameType] + ') ---']);
+    saveState(state);
+    scheduleBotIfNeeded(state);
 }
 
-function placeBet(player, amount) {
+function placeBet(state, player, amount) {
     const actual = Math.min(player.chips, amount);
     player.chips -= actual;
     player.bet += actual;
-    gameState.pot += actual;
-    if (player.bet > gameState.currentBet) {
-        gameState.currentBet = player.bet;
-        gameState.players.forEach(p => {
+    state.pot += actual;
+    if (player.bet > state.currentBet) {
+        state.currentBet = player.bet;
+        Object.values(state.players).forEach(p => {
             if (p.id !== player.id) p.acted = false;
         });
     }
 }
 
-function skipFolded() {
-    let guard = 0;
-    while ((gameState.players[gameState.turnIndex].folded || gameState.players[gameState.turnIndex].chips === 0) && guard < 10) {
-        gameState.turnIndex = (gameState.turnIndex + 1) % gameState.players.length;
-        guard++;
+function getNextActiveIndex(players, startIndex) {
+    let idx = startIndex;
+    for (let i = 0; i < players.length; i++) {
+        if (!players[idx].folded && players[idx].chips > 0) return idx;
+        idx = (idx + 1) % players.length;
     }
+    return startIndex;
 }
 
-function nextPhase() {
-    gameState.players.forEach(p => { p.bet = 0; p.acted = false; });
-    gameState.currentBet = 0;
-    gameState.turnIndex = (gameState.dealerIndex + 1) % gameState.players.length;
-    skipFolded();
+function processAction(state, playerId, action, payload) {
+    if (state.phase === 'waiting' || state.phase === 'showdown') return;
+    if (state.turnPlayerId !== playerId) return;
 
-    if (gameState.gameType === 'draw5') {
-        if (gameState.phase === 'preflop') {
-            gameState.phase = 'draw';
-            addLog('Фаза обмена: выберите карты для замены.');
-            broadcastState();
-            checkBotTurn();
-            return;
-        } else if (gameState.phase === 'draw') {
-            gameState.phase = 'finalbet';
-            addLog('Финальный круг ставок.');
-            broadcastState();
-            checkBotTurn();
-            return;
-        } else {
-            showdown();
-            return;
-        }
-    }
+    const players = getPlayersArray(state);
+    const player = state.players[playerId];
+    if (!player) return;
 
-    if (gameState.phase === 'preflop') {
-        gameState.phase = 'flop';
-        gameState.communityCards.push(gameState.deck.pop(), gameState.deck.pop(), gameState.deck.pop());
-        addLog('Открыт Флоп.');
-    } else if (gameState.phase === 'flop') {
-        gameState.phase = 'turn';
-        gameState.communityCards.push(gameState.deck.pop());
-        addLog('Открыт Тёрн.');
-    } else if (gameState.phase === 'turn') {
-        gameState.phase = 'river';
-        gameState.communityCards.push(gameState.deck.pop());
-        addLog('Открыт Ривер.');
-    } else {
-        showdown();
-        return;
-    }
+    state.log = state.log ||;
 
-    broadcastState();
-    checkBotTurn();
-}
-
-function showdown() {
-    gameState.phase = 'showdown';
-    const contenders = gameState.players.filter(p => !p.folded);
-
-    if (contenders.length === 1) {
-        contenders[0].chips += gameState.pot;
-        addLog('Победитель: ' + contenders[0].name + ' забирает ' + gameState.pot + '!');
-    } else {
-        let bestScore = -1;
-        let winners = [];
-        contenders.forEach(p => {
-            const res = getBestHand(p.cards, gameState.communityCards, gameState.gameType);
-            p.handName = res.name;
-            if (res.score > bestScore) {
-                bestScore = res.score;
-                winners = [p];
-            } else if (res.score === bestScore) {
-                winners.push(p);
-            }
-        });
-        const winAmt = Math.floor(gameState.pot / winners.length);
-        winners.forEach(w => { w.chips += winAmt; });
-        addLog('Победитель: ' + winners.map(w => w.name + ' (' + w.handName + ')').join(', ') + ' (+' + winAmt + ')!');
-    }
-
-    broadcastState();
-    setTimeout(startHand, 4500);
-}
-
-function handleAction(playerId, action, payload) {
-    if (gameState.phase === 'waiting' || gameState.phase === 'showdown') return;
-    const player = gameState.players[gameState.turnIndex];
-    if (!player || player.id !== playerId) return;
-
-    if (gameState.phase === 'draw' && action === 'discard') {
-        const indices = Array.isArray(payload) ? payload : [];
+    if (state.phase === 'draw' && action === 'discard') {
+        const indices = Array.isArray(payload) ? payload :;
+        player.cards = player.cards ||;
         indices.slice().sort((a, b) => b - a).forEach(idx => {
             if (idx >= 0 && idx < player.cards.length) {
-                player.cards.splice(idx, 1, gameState.deck.pop());
+                player.cards.splice(idx, 1, state.deck.pop());
             }
         });
         player.acted = true;
-        addLog(player.name + ' поменял ' + indices.length + ' карт(ы).');
+        state.log.push(player.name + ' поменял ' + indices.length + ' карт(ы).');
     } else if (action === 'fold') {
         player.folded = true;
         player.acted = true;
-        addLog(player.name + ' пасует.');
+        state.log.push(player.name + ' пасует.');
     } else if (action === 'call') {
-        const toCall = gameState.currentBet - player.bet;
-        placeBet(player, toCall);
+        const toCall = state.currentBet - player.bet;
+        placeBet(state, player, toCall);
         player.acted = true;
-        addLog(toCall === 0 ? (player.name + ' чек.') : (player.name + ' уравнивает (' + toCall + ').'));
+        state.log.push(toCall === 0 ? (player.name + ' чек.') : (player.name + ' уравнивает (' + toCall + ').'));
     } else if (action === 'raise') {
         const raiseAmt = Math.max(20, Number(payload) || 40);
-        placeBet(player, (gameState.currentBet - player.bet) + raiseAmt);
+        placeBet(state, player, (state.currentBet - player.bet) + raiseAmt);
         player.acted = true;
-        addLog(player.name + ' повышает ставку до ' + player.bet + '!');
+        state.log.push(player.name + ' повышает до ' + player.bet + '!');
     }
 
-    const activeNotFolded = gameState.players.filter(p => !p.folded);
+    const activeNotFolded = players.filter(p => !p.folded);
     if (activeNotFolded.length === 1) {
-        showdown();
+        finishHand(state, activeNotFolded);
         return;
     }
 
-    const allActed = activeNotFolded.every(p => p.acted && (gameState.phase === 'draw' || p.bet === gameState.currentBet || p.chips === 0));
+    const allActed = activeNotFolded.every(p => p.acted && (state.phase === 'draw' || p.bet === state.currentBet || p.chips === 0));
     if (allActed) {
-        nextPhase();
+        advancePhase(state, players);
         return;
     }
 
-    gameState.turnIndex = (gameState.turnIndex + 1) % gameState.players.length;
-    skipFolded();
-    broadcastState();
-    checkBotTurn();
+    const curIdx = players.findIndex(p => p.id === playerId);
+    const nextIdx = getNextActiveIndex(players, (curIdx + 1) % players.length);
+    state.turnPlayerId = players[nextIdx].id;
+
+    saveState(state);
+    scheduleBotIfNeeded(state);
 }
 
-function checkBotTurn() {
-    const current = gameState.players[gameState.turnIndex];
-    if (!current || !current.isBot || gameState.phase === 'waiting' || gameState.phase === 'showdown') return;
+function advancePhase(state, players) {
+    players.forEach(p => { p.bet = 0; p.acted = false; });
+    state.currentBet = 0;
+    const nextIdx = getNextActiveIndex(players, (state.dealerIndex + 1) % players.length);
+    state.turnPlayerId = players[nextIdx].id;
+    state.communityCards = state.communityCards ||;
 
-    setTimeout(() => {
-        if (gameState.phase === 'draw') {
-            const counts = {};
-            current.cards.forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
-            const toDiscard = [];
-            current.cards.forEach((c, idx) => {
-                if (counts[c.rank] === 1 && c.rank < 12 && toDiscard.length < 3) toDiscard.push(idx);
-            });
-            handleAction(current.id, 'discard', toDiscard);
+    if (state.gameType === 'draw5') {
+        if (state.phase === 'preflop') {
+            state.phase = 'draw';
+            state.log.push('Фаза обмена: выберите карты для замены.');
+            saveState(state);
+            scheduleBotIfNeeded(state);
+            return;
+        } else if (state.phase === 'draw') {
+            state.phase = 'finalbet';
+            state.log.push('Финальный круг ставок.');
+            saveState(state);
+            scheduleBotIfNeeded(state);
+            return;
+        } else {
+            finishHand(state, players.filter(p => !p.folded));
             return;
         }
-        const toCall = gameState.currentBet - current.bet;
+    }
+
+    if (state.phase === 'preflop') {
+        state.phase = 'flop';
+        state.communityCards.push(state.deck.pop(), state.deck.pop(), state.deck.pop());
+        state.log.push('Открыт Флоп.');
+    } else if (state.phase === 'flop') {
+        state.phase = 'turn';
+        state.communityCards.push(state.deck.pop());
+        state.log.push('Открыт Тёрн.');
+    } else if (state.phase === 'turn') {
+        state.phase = 'river';
+        state.communityCards.push(state.deck.pop());
+        state.log.push('Открыт Ривер.');
+    } else {
+        finishHand(state, players.filter(p => !p.folded));
+        return;
+    }
+
+    saveState(state);
+    scheduleBotIfNeeded(state);
+}
+
+function finishHand(state, contenders) {
+    state.phase = 'showdown';
+    if (contenders.length === 1) {
+        contenders.chips += state.pot;
+        state.log.push('Победитель: ' + contenders.name + ' забирает ' + state.pot + '!');
+    } else {
+        let bestScore = -1;
+        let winners =;
+        contenders.forEach(p => {
+            const res = getBestHand(p.cards ||, state.communityCards ||, state.gameType);
+            p.handName = res.name;
+            if (res.score > bestScore) { bestScore = res.score; winners = [p]; }
+            else if (res.score === bestScore) winners.push(p);
+        });
+        const winAmt = Math.floor(state.pot / winners.length);
+        winners.forEach(w => { w.chips += winAmt; });
+        state.log.push('Победитель: ' + winners.map(w => w.name + ' (' + w.handName + ')').join(', ') + ' (+' + winAmt + ')!');
+    }
+
+    saveState(state);
+    setTimeout(() => {
+        if (localState && isHost) startHand(localState);
+    }, 4500);
+}
+
+function scheduleBotIfNeeded(state) {
+    const current = state.players[state.turnPlayerId];
+    if (!current || !current.isBot || state.phase === 'waiting' || state.phase === 'showdown') return;
+
+    setTimeout(() => {
+        if (!localState || localState.turnPlayerId !== current.id) return;
+        if (localState.phase === 'draw') {
+            const counts = {};
+            (current.cards ||).forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
+            const toDiscard =;
+            (current.cards ||).forEach((c, idx) => {
+                if (counts[c.rank] === 1 && c.rank < 12 && toDiscard.length < 3) toDiscard.push(idx);
+            });
+            processAction(localState, current.id, 'discard', toDiscard);
+            return;
+        }
+        const toCall = localState.currentBet - current.bet;
         const r = Math.random();
         if (toCall === 0) {
-            if (r > 0.75 && current.chips > 40) handleAction(current.id, 'raise', 40);
-            else handleAction(current.id, 'call');
+            if (r > 0.75 && current.chips > 40) processAction(localState, current.id, 'raise', 40);
+            else processAction(localState, current.id, 'call');
         } else {
-            if (toCall > current.chips * 0.5 && r < 0.45) handleAction(current.id, 'fold');
-            else if (r > 0.85 && current.chips > toCall + 40) handleAction(current.id, 'raise', 40);
-            else handleAction(current.id, 'call');
+            if (toCall > current.chips * 0.5 && r < 0.45) processAction(localState, current.id, 'fold');
+            else if (r > 0.85 && current.chips > toCall + 40) processAction(localState, current.id, 'raise', 40);
+            else processAction(localState, current.id, 'call');
         }
     }, 900);
 }
 
-function playerAct(action, payload) {
-    if (isHost) handleAction(myPeerId, action, payload);
-    else if (hostConn) hostConn.send({ type: 'action', action: action, payload: payload });
+// ================= 8. КЛИЕНТСКИЕ ДЕЙСТВИЯ И ОТРИСОВКА =================
+function sendPlayerAction(action, payload = null) {
+    if (!roomRef) return;
+    if (isHost && localState) {
+        processAction(localState, myId, action, payload);
+    } else {
+        roomRef.child('actions').push({ playerId: myId, action: action, payload: payload });
+    }
 }
 
-function playerRaise() {
+function sendRaiseAction() {
     const amt = Number(document.getElementById('raise-amount').value);
-    playerAct('raise', amt);
+    sendPlayerAction('raise', amt);
 }
 
-function playerDiscard() {
-    playerAct('discard', Array.from(selectedDiscardIndices));
+function sendDiscardAction() {
+    sendPlayerAction('discard', Array.from(selectedDiscardIndices));
     selectedDiscardIndices.clear();
 }
 
@@ -936,7 +860,7 @@ function toggleDiscardCard(idx) {
 }
 
 function renderCard(card, index, isSelectable) {
-    if (card.hidden) return '<div class="playing-card hidden"></div>';
+    if (!card || card.hidden) return '<div class="playing-card hidden"></div>';
     const isRed = card.suit === '♥' || card.suit === '♦';
     const sel = (isSelectable && selectedDiscardIndices.has(index)) ? 'selected-discard' : '';
     const click = isSelectable ? 'onclick="toggleDiscardCard(' + index + ')"' : '';
@@ -944,42 +868,47 @@ function renderCard(card, index, isSelectable) {
 }
 
 function renderGame(state) {
-    gameState.id = state.id;
     document.getElementById('lobby-screen').style.display = 'none';
     document.getElementById('game-screen').style.display = 'block';
 
     document.getElementById('table-title').innerText = state.name;
     document.getElementById('table-info').innerText = GAME_NAMES[state.gameType] + ' • ' + (state.isPrivate ? 'Закрытый' : 'Открытый');
     document.getElementById('room-code-display').innerText = state.id;
-    document.getElementById('pot-amount').innerText = state.pot;
-    document.getElementById('phase-label').innerText = 'Стадия: ' + state.phase.toUpperCase();
+    document.getElementById('pot-amount').innerText = state.pot || 0;
+    document.getElementById('phase-label').innerText = 'Стадия: ' + (state.phase || 'waiting').toUpperCase();
 
-    document.getElementById('community-cards').innerHTML = state.communityCards.map(c => renderCard(c, 0, false)).join('');
+    const comm = state.communityCards ||;
+    document.getElementById('community-cards').innerHTML = comm.map(c => renderCard(c, 0, false)).join('');
 
-    document.getElementById('players-ring').innerHTML = state.players.map(p => {
-        const isMe = p.id === myPeerId;
+    const players = getPlayersArray(state);
+    document.getElementById('players-ring').innerHTML = players.map(p => {
+        const isMe = p.id === myId;
         const isTurn = p.id === state.turnPlayerId;
         const canDiscard = isMe && isTurn && state.phase === 'draw';
+        const showCards = isMe || state.phase === 'showdown';
+        const cardsList = p.cards ||;
+        const micIcon = p.micOn ? ' 🎙' : '';
+
         return '<div class="player-seat ' + (isTurn ? 'active-turn' : '') + ' ' + (p.folded ? 'folded' : '') + '">' +
             '<div class="seat-header">' +
                 '<img class="seat-avatar" src="' + (p.avatar || DEFAULT_AVATAR) + '" alt="ava">' +
-                '<strong>' + p.name + (isMe ? ' (Вы)' : '') + '</strong>' +
+                '<strong>' + p.name + (isMe ? ' (Вы)' : '') + micIcon + '</strong>' +
             '</div>' +
             '<div style="color:#f5c542; font-size:14px;">Фишки: ' + p.chips + ' | Ставка: ' + p.bet + '</div>' +
             '<div class="cards-row" ' + (isMe ? 'id="my-cards-container"' : '') + '>' +
-                p.cards.map((c, i) => renderCard(c, i, canDiscard)).join('') +
+                cardsList.map((c, i) => renderCard(showCards ? c : { hidden: true }, i, canDiscard)).join('') +
             '</div>' +
             (p.handName ? '<div style="color:#9ae6b4; font-size:13px; margin-top:5px;">' + p.handName + '</div>' : '') +
         '</div>';
     }).join('');
 
-    const isMyTurn = state.turnPlayerId === myPeerId;
+    const isMyTurn = state.turnPlayerId === myId;
     const controls = document.getElementById('controls-bar');
     controls.style.opacity = isMyTurn ? '1' : '0.4';
     controls.style.pointerEvents = isMyTurn ? 'auto' : 'none';
 
-    const me = state.players.find(p => p.id === myPeerId);
-    const toCall = me ? Math.max(0, state.currentBet - me.bet) : 0;
+    const me = state.players[myId];
+    const toCall = me ? Math.max(0, (state.currentBet || 0) - (me.bet || 0)) : 0;
     document.getElementById('call-btn').innerText = toCall === 0 ? 'Чек (Check)' : ('Уравнять (' + toCall + ')');
 
     const discardBtn = document.getElementById('discard-btn');
@@ -990,7 +919,100 @@ function renderGame(state) {
         selectedDiscardIndices.clear();
     }
 
-    document.getElementById('log-box').innerHTML = state.log.map(l => '<div>• ' + l + '</div>').join('');
+    document.getElementById('log-box').innerHTML = (state.log ||).map(l => '<div>• ' + l + '</div>').join('');
+}
+
+// ================= 9. ГОЛОСОВОЙ ЧАТ (WEBRTC ЧЕРЕЗ FIREBASE SIGNALING) =================
+let localStream = null;
+let micEnabled = false;
+const rtcPeers = {};
+const ICE_SERVERS = { iceServers: [{ urls: 'stun:google.com' }] };
+
+async function toggleVoiceChat() {
+    const btn = document.getElementById('mic-btn');
+    if (!micEnabled) {
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            micEnabled = true;
+            btn.className = 'mic-on';
+            btn.innerText = '🎙 Микрофон ВКЛ';
+            if (roomRef) roomRef.child('players/' + myId + '/micOn').set(true);
+
+            const players = getPlayersArray(localState).filter(p => !p.isBot && p.id !== myId);
+            players.forEach(p => initiateCallTo(p.id));
+        } catch (err) {
+            alert('Не удалось получить доступ к микрофону: ' + err.message);
+        }
+    } else {
+        if (localStream) {
+            localStream.getTracks().forEach(t => t.stop());
+            localStream = null;
+        }
+        micEnabled = false;
+        btn.className = 'secondary';
+        btn.innerText = '🎙 Включить микрофон';
+        if (roomRef) roomRef.child('players/' + myId + '/micOn').set(false);
+    }
+}
+
+function initVoiceSignaling() {
+    const inboxRef = roomRef.child('webrtc/' + myId);
+    inboxRef.onDisconnect().remove();
+
+    inboxRef.on('child_added', async (snap) => {
+        const msg = snap.val();
+        snap.ref.remove();
+        if (!msg) return;
+
+        const fromId = msg.from;
+        let pc = rtcPeers[fromId] || createPeerConnection(fromId);
+
+        if (msg.type === 'offer') {
+            await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            roomRef.child('webrtc/' + fromId).push({ from: myId, type: 'answer', sdp: answer });
+        } else if (msg.type === 'answer') {
+            await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+        } else if (msg.type === 'candidate' && msg.candidate) {
+            try { await pc.addIceCandidate(new RTCIceCandidate(msg.candidate)); } catch (e) {}
+        }
+    });
+}
+
+function createPeerConnection(targetId) {
+    const pc = new RTCPeerConnection(ICE_SERVERS);
+    rtcPeers[targetId] = pc;
+
+    if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    }
+
+    pc.onicecandidate = (e) => {
+        if (e.candidate && roomRef) {
+            roomRef.child('webrtc/' + targetId).push({ from: myId, type: 'candidate', candidate: e.candidate.toJSON() });
+        }
+    };
+
+    pc.ontrack = (e) => {
+        let audioEl = document.getElementById('audio_' + targetId);
+        if (!audioEl) {
+            audioEl = document.createElement('audio');
+            audioEl.id = 'audio_' + targetId;
+            audioEl.autoplay = true;
+            document.getElementById('remote-audios').appendChild(audioEl);
+        }
+        audioEl.srcObject = e.streams;
+    };
+
+    return pc;
+}
+
+async function initiateCallTo(targetId) {
+    const pc = createPeerConnection(targetId);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    roomRef.child('webrtc/' + targetId).push({ from: myId, type: 'offer', sdp: offer });
 }
 </script>
 </body>
