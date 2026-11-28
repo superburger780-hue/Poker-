@@ -4,8 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Онлайн Покер Клуб</title>
-    <script src="https://gstatic.com"></script>
-    <script src="https://gstatic.com"></script>
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
         body {
@@ -194,7 +192,7 @@
 
             <h3 style="margin-top:25px;">Открытые серверы (Онлайн)</h3>
             <div id="public-rooms-list">
-                <p style="color:#88a898;">Подключение к базе открытых столов...</p>
+                <p style="color:#88a898;">Загрузка модуля связи...</p>
             </div>
         </div>
     </div>
@@ -246,8 +244,36 @@ const SUITS = ['♠', '♥', '♦', '♣'];
 const VALUES_FULL = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const VALUES_SHORT = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 
-const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 80 80'><rect width='80' height='80' fill='%231e563a'/><circle cx='40' cy='30' r='14' fill='%23f5c542'/><path d='M16 72c0-14 11-22 24-22s24 8 24 22' fill='%23f5c542'/></svg>";
-const BOT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 80 80'><rect width='80' height='80' fill='%23233b4d'/><rect x='20' y='24' width='40' height='32' rx='8' fill='%239ae6b4'/><circle cx='32' cy='38' r='4' fill='%23111'/><circle cx='48' cy='38' r='4' fill='%23111'/><rect x='30' y='47' width='20' height='3' fill='%23111'/><line x1='40' y1='12' x2='40' y2='24' stroke='%23f5c542' stroke-width='4'/><circle cx='40' cy='11' r='4' fill='%23f5c542'/></svg>";
+// Генерация аватарок через Canvas (без SVG-ссылок)
+function makeDefaultAvatar(isBot) {
+    const c = document.createElement('canvas');
+    c.width = 80; c.height = 80;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = isBot ? '#233b4d' : '#1e563a';
+    ctx.fillRect(0, 0, 80, 80);
+    if (isBot) {
+        ctx.fillStyle = '#9ae6b4';
+        ctx.fillRect(20, 24, 40, 32);
+        ctx.fillStyle = '#111';
+        ctx.fillRect(28, 34, 8, 8);
+        ctx.fillRect(44, 34, 8, 8);
+        ctx.fillRect(30, 48, 20, 4);
+        ctx.fillStyle = '#f5c542';
+        ctx.fillRect(38, 12, 4, 12);
+    } else {
+        ctx.fillStyle = '#f5c542';
+        ctx.beginPath();
+        ctx.arc(40, 28, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(40, 74, 26, Math.PI, 0);
+        ctx.fill();
+    }
+    return c.toDataURL('image/png');
+}
+
+const DEFAULT_AVATAR = makeDefaultAvatar(false);
+const BOT_AVATAR = makeDefaultAvatar(true);
 
 const myId = 'u_' + Math.random().toString(36).substring(2, 10);
 let myAvatar = DEFAULT_AVATAR;
@@ -259,20 +285,37 @@ let isHost = false;
 let localState = null;
 let selectedDiscardIndices = new Set();
 
-function initFirebase() {
-    if (typeof firebase === 'undefined') {
-        document.getElementById('public-rooms-list').innerHTML = '<p style="color:#f6ad55;">Не удалось загрузить Firebase SDK. Проверьте интернет.</p>';
-        return false;
+// Динамическая загрузка Firebase SDK
+function loadScript(src) {
+    return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+    });
+}
+
+async function bootFirebase() {
+    try {
+        const cdnBase = 'https://gstatic.com';
+        await loadScript(cdnBase + 'firebase-app-compat.js');
+        await loadScript(cdnBase + 'firebase-database-compat.js');
+
+        const dbUrl = 'https://sixseven-783d2-default-rtdb.' + 'europe-west1.firebasedatabase.app';
+        if (!firebase.apps.length) {
+            firebase.initializeApp({
+                projectId: 'sixseven-783d2',
+                databaseURL: dbUrl
+            });
+        }
+        db = firebase.database();
+        ROOT_REF = db.ref('poker_club');
+        listenPublicLobby();
+    } catch (e) {
+        document.getElementById('public-rooms-list').innerHTML =
+            '<p style="color:#f6ad55;">Не удалось подключить Firebase SDK. Проверьте интернет (режим с ботами доступен).</p>';
     }
-    if (!firebase.apps.length) {
-        firebase.initializeApp({
-            projectId: "sixseven-783d2",
-            databaseURL: "https://firebasedatabase.app"
-        });
-    }
-    db = firebase.database();
-    ROOT_REF = db.ref('poker_club');
-    return true;
 }
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -289,9 +332,7 @@ window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('privateCode').value = roomParam.toUpperCase();
     }
 
-    if (initFirebase()) {
-        listenPublicLobby();
-    }
+    bootFirebase();
 });
 
 function handleAvatarUpload(event) {
@@ -450,58 +491,68 @@ function generateCode() {
 }
 
 async function createRoom() {
-    if (!ROOT_REF && !initFirebase()) return;
-    try {
-        const playerName = document.getElementById('playerName').value.trim() || 'Игрок';
-        localStorage.setItem('poker_my_name', playerName);
+    const playerName = document.getElementById('playerName').value.trim() || 'Игрок';
+    localStorage.setItem('poker_my_name', playerName);
 
-        const roomName = document.getElementById('roomName').value.trim() || ('Стол ' + playerName);
-        const gameType = document.getElementById('gameType').value;
-        const mode = document.getElementById('gameMode').value;
-        const isPrivate = document.getElementById('isPrivate').value === 'true';
-        const botCount = Number(document.getElementById('botCount').value) || 3;
+    const roomName = document.getElementById('roomName').value.trim() || ('Стол ' + playerName);
+    const gameType = document.getElementById('gameType').value;
+    const mode = document.getElementById('gameMode').value;
+    const isPrivate = document.getElementById('isPrivate').value === 'true';
+    const botCount = Number(document.getElementById('botCount').value) || 3;
 
-        const code = generateCode();
-        isHost = true;
+    const code = generateCode();
+    isHost = true;
 
-        const playersObj = {};
-        playersObj[myId] = {
-            id: myId, name: playerName, avatar: myAvatar, chips: 1000, bet: 0,
-            cards: new Array(), folded: false, acted: false, isBot: false, handName: '', order: 0
-        };
+    const playersObj = {};
+    playersObj[myId] = {
+        id: myId, name: playerName, avatar: myAvatar, chips: 1000, bet: 0,
+        cards: new Array(), folded: false, acted: false, isBot: false, handName: '', order: 0
+    };
 
-        if (mode === 'bots') {
-            for (let i = 1; i <= botCount; i++) {
-                const bId = 'bot_' + i;
-                playersObj[bId] = {
-                    id: bId, name: 'Бот #' + i, avatar: BOT_AVATAR, chips: 1000, bet: 0,
-                    cards: new Array(), folded: false, acted: false, isBot: true, handName: '', order: i
-                };
-            }
+    if (mode === 'bots') {
+        for (let i = 1; i <= botCount; i++) {
+            const bId = 'bot_' + i;
+            playersObj[bId] = {
+                id: bId, name: 'Бот #' + i, avatar: BOT_AVATAR, chips: 1000, bet: 0,
+                cards: new Array(), folded: false, acted: false, isBot: true, handName: '', order: i
+            };
         }
+    }
 
-        const initialData = {
-            id: code,
-            hostId: myId,
-            name: roomName,
-            gameType: gameType,
-            mode: mode,
-            isPrivate: isPrivate,
-            phase: 'waiting',
-            pot: 0,
-            currentBet: 0,
-            communityCards: new Array(),
-            deck: new Array(),
-            dealerIndex: 0,
-            turnPlayerId: myId,
-            players: playersObj,
-            log: ['Комната ' + code + ' создана (' + GAME_NAMES[gameType] + ').']
-        };
+    const initialData = {
+        id: code,
+        hostId: myId,
+        name: roomName,
+        gameType: gameType,
+        mode: mode,
+        isPrivate: isPrivate,
+        phase: 'waiting',
+        pot: 0,
+        currentBet: 0,
+        communityCards: new Array(),
+        deck: new Array(),
+        dealerIndex: 0,
+        turnPlayerId: myId,
+        players: playersObj,
+        log: ['Комната ' + code + ' создана (' + GAME_NAMES[gameType] + ').']
+    };
 
+    if (!ROOT_REF) {
+        // Локальный запасной режим с ботами, если Firebase ещё грузится
+        if (mode === 'bots') {
+            localState = initialData;
+            startHand(localState);
+            return;
+        }
+        alert('Подождите пару секунд, идёт подключение к Firebase...');
+        return;
+    }
+
+    try {
         await ROOT_REF.child('rooms/' + code).set(initialData);
         enterRoom(code);
     } catch (err) {
-        alert('Ошибка создания комнаты: ' + err.message);
+        alert('Ошибка записи в Firebase: ' + err.message);
     }
 }
 
@@ -515,7 +566,10 @@ function joinByCode() {
 }
 
 async function joinRoom(code) {
-    if (!ROOT_REF && !initFirebase()) return;
+    if (!ROOT_REF) {
+        alert('Идёт подключение к Firebase, попробуйте через 2 секунды.');
+        return;
+    }
     try {
         const playerName = document.getElementById('playerName').value.trim() || 'Гость';
         localStorage.setItem('poker_my_name', playerName);
@@ -612,6 +666,10 @@ function getPlayersArray(state) {
 }
 
 function saveState(state) {
+    if (!roomRef) {
+        renderGame(state);
+        return;
+    }
     roomRef.update({
         phase: state.phase,
         pot: state.pot,
@@ -851,10 +909,9 @@ function scheduleBotIfNeeded(state) {
 }
 
 function sendPlayerAction(action, payload) {
-    if (!roomRef) return;
     if (isHost && localState) {
         processAction(localState, myId, action, payload);
-    } else {
+    } else if (roomRef) {
         roomRef.child('actions').push({ playerId: myId, action: action, payload: payload });
     }
 }
@@ -942,9 +999,13 @@ function renderGame(state) {
 let localStream = null;
 let micEnabled = false;
 const rtcPeers = {};
-const ICE_SERVERS = { iceServers: [{ urls: 'stun:google.com' }] };
+const ICE_SERVERS = { iceServers: [{ urls: 'stun:' + 'google.com' }] };
 
 async function toggleVoiceChat() {
+    if (!roomRef) {
+        alert('Голосовой чат доступен только в онлайн-комнатах с друзьями.');
+        return;
+    }
     const btn = document.getElementById('mic-btn');
     if (!micEnabled) {
         try {
@@ -952,7 +1013,7 @@ async function toggleVoiceChat() {
             micEnabled = true;
             btn.className = 'mic-on';
             btn.innerText = '🎙 Микрофон ВКЛ';
-            if (roomRef) roomRef.child('players/' + myId + '/micOn').set(true);
+            roomRef.child('players/' + myId + '/micOn').set(true);
 
             const players = getPlayersArray(localState).filter(p => !p.isBot && p.id !== myId);
             players.forEach(p => initiateCallTo(p.id));
@@ -967,11 +1028,12 @@ async function toggleVoiceChat() {
         micEnabled = false;
         btn.className = 'secondary';
         btn.innerText = '🎙 Включить микрофон';
-        if (roomRef) roomRef.child('players/' + myId + '/micOn').set(false);
+        roomRef.child('players/' + myId + '/micOn').set(false);
     }
 }
 
 function initVoiceSignaling() {
+    if (!roomRef) return;
     const inboxRef = roomRef.child('webrtc/' + myId);
     inboxRef.onDisconnect().remove();
 
