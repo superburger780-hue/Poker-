@@ -25,8 +25,8 @@ input[type="file"]{padding:6px;font-size:13px;border:none;background:transparent
 .badge{background:#22543d;color:#9ae6b4;padding:3px 8px;border-radius:4px;font-size:12px;margin-right:5px}
 #game-screen{display:none;width:100%}
 .top-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;background:rgba(0,0,0,.45);padding:10px 20px;border-radius:8px;margin-bottom:15px;gap:10px}
-.poker-table{position:relative;width:100%;height:420px;background:radial-gradient(ellipse,#1e7a46 0%,#114d2b 75%,#0b361e 100%);border:14px solid #4a2c11;box-shadow:inset 0 0 40px rgba(0,0,0,.7),0 0 0 4px #c99e32,0 15px 35px rgba(0,0,0,.7);border-radius:210px;display:flex;flex-direction:column;justify-content:center;align-items:center;margin:15px 0;overflow:hidden}
-.table-watermark{position:absolute;font-size:24px;font-weight:bold;letter-spacing:6px;color:rgba(245,197,66,.12);pointer-events:none;top:32px}
+.poker-table{position:relative;width:100%;height:400px;background:radial-gradient(ellipse,#1e7a46 0%,#114d2b 75%,#0b361e 100%);border:14px solid #4a2c11;box-shadow:inset 0 0 40px rgba(0,0,0,.7),0 0 0 4px #c99e32,0 15px 35px rgba(0,0,0,.7);border-radius:200px;display:flex;flex-direction:column;justify-content:center;align-items:center;margin:15px 0;overflow:hidden}
+.table-watermark{position:absolute;font-size:24px;font-weight:bold;letter-spacing:6px;color:rgba(245,197,66,.12);pointer-events:none;top:30px}
 .pot-area{display:flex;align-items:center;gap:16px;margin-bottom:14px;z-index:2}
 .pot-box{background:rgba(0,0,0,.65);padding:8px 22px;border-radius:20px;border:1px solid #f5c542;font-size:18px;color:#f5c542;box-shadow:0 4px 10px rgba(0,0,0,.4)}
 .chip-stacks-row{display:flex;align-items:flex-end;gap:8px;height:48px}
@@ -51,8 +51,23 @@ input[type="file"]{padding:6px;font-size:13px;border:none;background:transparent
 .playing-card.hidden{background:repeating-linear-gradient(45deg,#1b4d89,#1b4d89 6px,#133763 6px,#133763 12px);border:2px solid #fff}
 .playing-card.selected-discard{border:3px solid #f5c542;transform:translateY(-8px)}
 .controls-bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;background:rgba(0,0,0,.6);padding:14px;border-radius:10px}
-.log-box{background:rgba(0,0,0,.5);padding:10px 15px;border-radius:8px;font-size:13px;color:#b8d8c8;margin-top:10px;min-height:70px}
-@media(max-width:768px){.lobby-grid{grid-template-columns:1fr}.poker-table{border-radius:35px;height:300px}.deco-chips-left,.deco-chips-right{display:none}}
+
+/* НИЖНЯЯ ПАНЕЛЬ: ЛОГ ИГРЫ + ЧАТ */
+.bottom-panels{display:grid;grid-template-columns:1fr 1.2fr;gap:15px;margin-top:12px;margin-bottom:25px}
+.log-box{background:rgba(0,0,0,.55);border:1px solid #2b5e44;padding:12px 15px;border-radius:10px;font-size:13px;color:#b8d8c8;height:165px;overflow-y:auto}
+.chat-box{background:rgba(12,34,23,.92);border:1px solid #c99e32;padding:12px 15px;border-radius:10px;display:flex;flex-direction:column;height:165px}
+.chat-messages{flex:1;overflow-y:auto;font-size:13px;margin-bottom:8px;padding-right:4px}
+.chat-msg{margin-bottom:5px;line-height:1.35;word-break:break-word}
+.chat-author{color:#f5c542;font-weight:bold;margin-right:5px}
+.chat-input-row{display:flex;gap:8px}
+.chat-input-row input{margin:0;padding:8px 10px;font-size:14px}
+.chat-input-row button{margin:0;padding:8px 14px;font-size:14px}
+
+@media(max-width:768px){
+    .lobby-grid,.bottom-panels{grid-template-columns:1fr}
+    .poker-table{border-radius:35px;height:300px}
+    .deco-chips-left,.deco-chips-right{display:none}
+}
 </style>
 </head>
 <body>
@@ -79,7 +94,7 @@ input[type="file"]{padding:6px;font-size:13px;border:none;background:transparent
             </select>
             <label>С кем играть:</label>
             <select id="gameMode" onchange="toggleBotCount()">
-                <option value="online">Онлайн с друзьями (Firebase + Голос)</option>
+                <option value="online">Онлайн с друзьями (Firebase + Чат + Голос)</option>
                 <option value="bots">Против ботов (тренировка)</option>
             </select>
             <div id="botCountWrapper" style="display:none"><label>Количество ботов (1–5):</label><input type="number" id="botCount" value="3" min="1" max="5"></div>
@@ -142,7 +157,20 @@ input[type="file"]{padding:6px;font-size:13px;border:none;background:transparent
             <button type="button" onclick="sendRaiseAction()">Повысить (Raise)</button>
             <button type="button" id="discard-btn" onclick="sendDiscardAction()" style="display:none;background:#38a169;color:#fff">Обменять выбранные</button>
         </div>
-        <div class="log-box" id="log-box"></div>
+
+        <!-- ЛОГ РАЗДАЧ И ТЕКСТОВЫЙ ЧАТ -->
+        <div class="bottom-panels">
+            <div class="log-box" id="log-box"></div>
+            <div class="chat-box">
+                <div class="chat-messages" id="chat-messages">
+                    <div style="color:#88a898;font-size:12px">Чат стола. Напишите сообщение друзьям...</div>
+                </div>
+                <div class="chat-input-row">
+                    <input type="text" id="chat-input" placeholder="Сообщение в чат..." maxlength="140" onkeydown="if(event.key==='Enter')sendChatMessage()">
+                    <button type="button" onclick="sendChatMessage()">Отправить</button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 <div id="remote-audios" style="display:none"></div>
@@ -393,6 +421,7 @@ function enterRoom(code) {
             if (a && localState) processAction(localState, a.playerId, a.action, a.payload);
         });
     }
+    initChatListener();
     initVoiceSignaling();
 }
 
@@ -409,9 +438,45 @@ function getPlayersArray(st) {
 }
 function saveState(st) {
     if (!roomRef) { renderGame(st); return; }
-    roomRef.update({ phase: st.phase, pot: st.pot, currentBet: st.currentBet, communityCards: st.communityCards||new Array(), deck: st.deck||new Array(), dealerIndex: st.dealerIndex, turnPlayerId: st.turnPlayerId, players: st.players, log: (st.log||new Array()).slice(-6) });
+    roomRef.update({ phase: st.phase, pot: st.pot, currentBet: st.currentBet, communityCards: st.communityCards||new Array(), deck: st.deck||new Array(), dealerIndex: st.dealerIndex, turnPlayerId: st.turnPlayerId, players: st.players, log: (st.log||new Array()).slice(-8) });
 }
 
+// === ТЕКСТОВЫЙ ЧАТ ===
+function escapeHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function appendChatMessage(author, text) {
+    const box = document.getElementById('chat-messages');
+    const div = document.createElement('div');
+    div.className = 'chat-msg';
+    div.innerHTML = '<span class="chat-author">' + escapeHtml(author) + ':</span>' + escapeHtml(text);
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+}
+function sendChatMessage() {
+    const inp = document.getElementById('chat-input');
+    const text = inp.value.trim();
+    if (!text) return;
+    inp.value = '';
+    const myName = (localState && localState.players && localState.players[myId])
+        ? localState.players[myId].name
+        : (document.getElementById('playerName').value.trim() || 'Игрок');
+
+    if (roomRef) {
+        roomRef.child('chat').push({ author: myName, text: text, ts: Date.now() });
+    } else {
+        appendChatMessage(myName, text);
+    }
+}
+function initChatListener() {
+    if (!roomRef) return;
+    roomRef.child('chat').limitToLast(30).on('child_added', (snap) => {
+        const msg = snap.val();
+        if (msg) appendChatMessage(msg.author, msg.text);
+    });
+}
+
+// === ИГРОВАЯ ЛОГИКА ===
 function startHand(st) {
     const pls = getPlayersArray(st);
     if (pls.filter(p => p.chips > 0).length < 2) { st.phase = 'waiting'; st.log.push('Ожидание игроков...'); saveState(st); return; }
@@ -568,7 +633,9 @@ function renderGame(st) {
     document.getElementById('call-btn').innerText = tc === 0 ? 'Чек (Check)' : ('Уравнять (' + tc + ')');
     const dbBtn = document.getElementById('discard-btn');
     if (myTurn && st.phase === 'draw') dbBtn.style.display = 'inline-block'; else { dbBtn.style.display = 'none'; selectedDiscardIndices.clear(); }
-    document.getElementById('log-box').innerHTML = (st.log || new Array()).map(l => '<div>• ' + l + '</div>').join('');
+    const logEl = document.getElementById('log-box');
+    logEl.innerHTML = (st.log || new Array()).map(l => '<div>• ' + l + '</div>').join('');
+    logEl.scrollTop = logEl.scrollHeight;
 }
 
 let localStream = null, micEnabled = false;
