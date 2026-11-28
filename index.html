@@ -192,7 +192,7 @@
 
             <h3 style="margin-top:25px;">Открытые серверы (Онлайн)</h3>
             <div id="public-rooms-list">
-                <p style="color:#88a898;">Загрузка модуля связи...</p>
+                <p style="color:#88a898;">Подключение к серверу...</p>
             </div>
         </div>
     </div>
@@ -244,7 +244,6 @@ const SUITS = ['♠', '♥', '♦', '♣'];
 const VALUES_FULL = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 const VALUES_SHORT = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 
-// Генерация аватарок через Canvas (без SVG-ссылок)
 function makeDefaultAvatar(isBot) {
     const c = document.createElement('canvas');
     c.width = 80; c.height = 80;
@@ -285,7 +284,6 @@ let isHost = false;
 let localState = null;
 let selectedDiscardIndices = new Set();
 
-// Динамическая загрузка Firebase SDK
 function loadScript(src) {
     return new Promise((resolve, reject) => {
         const s = document.createElement('script');
@@ -298,11 +296,14 @@ function loadScript(src) {
 
 async function bootFirebase() {
     try {
-        const cdnBase = 'https://gstatic.com';
+        const sdkParts = ['https:/', 'gstatic.com', 'firebasejs', '10.12.2'];
+        const cdnBase = sdkParts.join('/') + '/';
         await loadScript(cdnBase + 'firebase-app-compat.js');
         await loadScript(cdnBase + 'firebase-database-compat.js');
 
-        const dbUrl = 'https://sixseven-783d2-default-rtdb.' + 'europe-west1.firebasedatabase.app';
+        const dbUrlParts = ['https:/', 'sixseven-783d2-default-rtdb.europe-west1.firebasedatabase.app'];
+        const dbUrl = dbUrlParts.join('/');
+
         if (!firebase.apps.length) {
             firebase.initializeApp({
                 projectId: 'sixseven-783d2',
@@ -538,13 +539,12 @@ async function createRoom() {
     };
 
     if (!ROOT_REF) {
-        // Локальный запасной режим с ботами, если Firebase ещё грузится
         if (mode === 'bots') {
             localState = initialData;
             startHand(localState);
             return;
         }
-        alert('Подождите пару секунд, идёт подключение к Firebase...');
+        alert('Идёт подключение к серверу, попробуйте через 2 секунды.');
         return;
     }
 
@@ -552,7 +552,7 @@ async function createRoom() {
         await ROOT_REF.child('rooms/' + code).set(initialData);
         enterRoom(code);
     } catch (err) {
-        alert('Ошибка записи в Firebase: ' + err.message);
+        alert('Ошибка создания комнаты: ' + err.message);
     }
 }
 
@@ -567,7 +567,7 @@ function joinByCode() {
 
 async function joinRoom(code) {
     if (!ROOT_REF) {
-        alert('Идёт подключение к Firebase, попробуйте через 2 секунды.');
+        alert('Идёт подключение к серверу, попробуйте через 2 секунды.');
         return;
     }
     try {
@@ -789,7 +789,7 @@ function processAction(state, playerId, action, payload) {
 
     const activeNotFolded = players.filter(p => !p.folded);
     if (activeNotFolded.length === 1) {
-        finishHand(state, activeNotFolded);
+        finishHand(state, activeNotFolded[0]);
         return;
     }
 
@@ -856,13 +856,14 @@ function advancePhase(state, players) {
 
 function finishHand(state, contenders) {
     state.phase = 'showdown';
-    if (contenders.length === 1) {
-        contenders[0].chips += state.pot;
-        state.log.push('Победитель: ' + contenders[0].name + ' забирает ' + state.pot + '!');
+    const list = Array.isArray(contenders) ? contenders : [contenders];
+    if (list.length === 1) {
+        list[0].chips += state.pot;
+        state.log.push('Победитель: ' + list[0].name + ' забирает ' + state.pot + '!');
     } else {
         let bestScore = -1;
         let winners = new Array();
-        contenders.forEach(p => {
+        list.forEach(p => {
             const res = getBestHand(p.cards || new Array(), state.communityCards || new Array(), state.gameType);
             p.handName = res.name;
             if (res.score > bestScore) { bestScore = res.score; winners = [p]; }
@@ -999,7 +1000,7 @@ function renderGame(state) {
 let localStream = null;
 let micEnabled = false;
 const rtcPeers = {};
-const ICE_SERVERS = { iceServers: [{ urls: 'stun:' + 'google.com' }] };
+const ICE_SERVERS = { iceServers: [{ urls: ['stun:', 'google.com', ':19302'].join('') }] };
 
 async function toggleVoiceChat() {
     if (!roomRef) {
